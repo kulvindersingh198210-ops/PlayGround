@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#060a1e">
+  <meta name="description" content="Prism Drift — a tiny 3D skybound collectathon. Gather ten lost prisms, outwit the wardens, and wake the sleeping gateway.">
+  <title>Prism Drift — A Skybound Collectathon</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M18 2.5 29 10l-3.8 17L18 33.5 10.8 27 7 10Z' fill='%23ffd27a'/%3E%3Cpath d='M18 2.5v31M7 10l11 5 11-5M11 27l7-12 7 12' stroke='%23fff' stroke-width='1.2' fill='none'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="prismGrad" x1="5" y1="4" x2="31" y2="33" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#fff8e8"/><stop offset=".32" stop-color="#ffd27a"/><stop offset=".64" stop-color="#ff7d70"/><stop offset="1" stop-color="#74f0ff"/>
+      </linearGradient>
+      <linearGradient id="prismGradDim" x1="5" y1="4" x2="31" y2="33" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#9a96c5"/><stop offset=".5" stop-color="#6b6698"/><stop offset="1" stop-color="#47457a"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Prism Drift game world" tabindex="-1"></canvas>
+    <div class="scene-vignette" aria-hidden="true"></div>
+    <div class="damage-flash" id="damage-flash" aria-hidden="true"></div>
+
+    <div id="boot" class="boot" role="status" aria-live="polite">
+      <div class="boot-mark">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M18 2.5 29 10l-3.8 17L18 33.5 10.8 27 7 10 18 2.5Z" fill="url(#prismGrad)"/>
+          <path d="M18 2.5v31M7 10l11 5 11-5M11 27l7-12 7 12" stroke="rgba(255,255,255,.72)" stroke-width="1.2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="boot-text" id="boot-text">LIGHTING THE SANCTUARY</div>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+    </div>
+
+    <!-- ───────────── In-game HUD ───────────── -->
+    <div id="hud" class="hud is-hidden" aria-hidden="true">
+      <div class="hud-top">
+        <div class="brand-chip glass">
+          <span class="brand-mark">
+            <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <path d="M18 2.5 29 10l-3.8 17L18 33.5 10.8 27 7 10 18 2.5Z" fill="url(#prismGrad)"/>
+              <path d="M18 2.5v31M7 10l11 5 11-5M11 27l7-12 7 12" stroke="rgba(255,255,255,.72)" stroke-width="1.2" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-name">PRISM DRIFT</span>
+            <span class="brand-sub">SKYBOUND SANCTUARY</span>
+          </span>
+        </div>
+
+        <div class="tracker glass" id="tracker" role="group" aria-label="Prisms collected">
+          <div class="pips" id="pips" aria-hidden="true"></div>
+          <div class="tracker-count"><span id="prism-count">0</span><span class="tracker-total">/ 10</span></div>
+        </div>
+
+        <div class="hud-right">
+          <div class="sparks glass" id="sparks" role="img" aria-label="3 sparks remaining">
+            <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 20.4 8.9l-2.5 10.2L12 22.6 6.1 19.1 3.6 8.9 12 2.2Z" fill="currentColor"/><path d="M12 2.2v20.4M3.6 8.9 12 13l8.4-4.1M6.1 19.1 12 13l5.9 6.1" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.1" stroke-linejoin="round"/></svg>
+            <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 20.4 8.9l-2.5 10.2L12 22.6 6.1 19.1 3.6 8.9 12 2.2Z" fill="currentColor"/><path d="M12 2.2v20.4M3.6 8.9 12 13l8.4-4.1M6.1 19.1 12 13l5.9 6.1" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.1" stroke-linejoin="round"/></svg>
+            <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2 20.4 8.9l-2.5 10.2L12 22.6 6.1 19.1 3.6 8.9 12 2.2Z" fill="currentColor"/><path d="M12 2.2v20.4M3.6 8.9 12 13l8.4-4.1M6.1 19.1 12 13l5.9 6.1" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.1" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="timer glass" aria-label="Elapsed time">
+            <span class="timer-label">TIME</span>
+            <span class="timer-value" id="timer">00:00.0</span>
+          </div>
+          <button id="sound-btn" class="icon-btn glass" type="button" aria-label="Mute sound">
+            <svg class="ico ico-sound-on" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9.5v5h3.4l4.4 3.8V5.7L7.4 9.5H4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.3 9.1a4.1 4.1 0 0 1 0 5.8M17.9 6.5a7.8 7.8 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="ico ico-sound-off" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9.5v5h3.4l4.4 3.8V5.7L7.4 9.5H4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m16 9.5 4.6 5M20.6 9.5l-4.6 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button id="pause-btn" class="icon-btn glass" type="button" aria-label="Pause game">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="objective" id="objective">
+        <span class="objective-dot" aria-hidden="true"></span>
+        <span id="objective-text">Gather all ten prisms</span>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite">
+        <span class="toast-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 19.2 8l-2 8.6L12 21.4 6.8 16.6l-2-8.6L12 2.6Z" fill="currentColor"/></svg>
+        </span>
+        <span class="toast-text" id="toast-text"></span>
+      </div>
+
+      <div id="banner" class="banner" aria-live="polite">
+        <div class="banner-kicker" id="banner-kicker">THE PATH IS OPEN</div>
+        <div class="banner-title" id="banner-title">The gate is awake.</div>
+        <div class="banner-sub" id="banner-sub">Return to the northern arch</div>
+      </div>
+
+      <div class="hud-bottom desktop-hints">
+        <div class="hint-group glass">
+          <span class="hint-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></span>
+          <span class="hint-sep" aria-hidden="true"></span>
+          <span class="hint-item"><kbd class="wide">Space</kbd><span>Jump ×2</span></span>
+          <span class="hint-sep" aria-hidden="true"></span>
+          <span class="hint-item"><kbd class="wide">Shift</kbd><span>Dash</span></span>
+        </div>
+        <div class="dash-chip glass" id="dash-chip">
+          <span class="dash-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M13.2 2.4 5.3 13.1h5.3L9.5 21.6l8.8-11.6h-5.8l.7-7.6Z" fill="currentColor"/></svg>
+          </span>
+          <span class="dash-copy">
+            <span class="dash-row"><span class="dash-label">DASH</span><span class="dash-state" id="dash-state">READY</span></span>
+            <span class="dash-meter"><span id="dash-fill"></span></span>
+          </span>
+          <kbd class="wide dash-key">Shift</kbd>
+        </div>
+      </div>
+
+      <div class="touch-ui" id="touch-ui">
+        <div class="joystick" id="joystick" role="application" aria-label="Drag to move">
+          <span class="joystick-dot n" aria-hidden="true"></span>
+          <span class="joystick-dot e" aria-hidden="true"></span>
+          <span class="joystick-dot s" aria-hidden="true"></span>
+          <span class="joystick-dot w" aria-hidden="true"></span>
+          <div class="joystick-thumb" id="joystick-thumb">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.5 18 9l-1.6 6.6L12 19.5l-4.4-3.9L6 9l6-4.5Z" fill="currentColor" opacity=".85"/></svg>
+          </div>
+        </div>
+        <div class="action-cluster">
+          <button id="dash-btn" class="action-btn dash-btn" type="button" aria-label="Dash">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13.2 2.4 5.3 13.1h5.3L9.5 21.6l8.8-11.6h-5.8l.7-7.6Z" fill="currentColor"/></svg>
+            <span>DASH</span>
+          </button>
+          <button id="jump-btn" class="action-btn jump-btn" type="button" aria-label="Jump">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>JUMP</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- ───────────── Title screen ───────────── -->
+    <section id="title-screen" class="overlay title-overlay" aria-label="Prism Drift title screen">
+      <div class="title-content">
+        <div class="title-kicker">
+          <span class="kicker-pulse" aria-hidden="true"></span>
+          <span>A SKYBOUND COLLECTATHON</span>
+          <span class="kicker-rule" aria-hidden="true"></span>
+          <span class="kicker-no">NO. 01</span>
+        </div>
+        <h1 class="title-title">
+          <span class="title-line-1">Prism</span>
+          <span class="title-line-2">drift</span>
+        </h1>
+        <p class="title-copy">Ten lost prisms. One sleeping gateway.<br>A whole sky in your way.</p>
+        <div class="title-actions">
+          <button id="start-btn" class="btn btn-primary" type="button">
+            <span>Play</span>
+            <span class="btn-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13M12.5 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+          <span class="press-hint">or press <kbd>Enter</kbd></span>
+        </div>
+        <div class="title-meta" aria-label="Game facts">
+          <div><strong>10</strong><span>lost prisms</span></div>
+          <div><strong>04</strong><span>restless wardens</span></div>
+          <div><strong>01</strong><span>way home</span></div>
+        </div>
+        <div class="title-hints">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+          <span><kbd class="wide">Space</kbd> Jump ×2</span>
+          <span><kbd class="wide">Shift</kbd> Dash</span>
+        </div>
+        <p class="touch-note">Drag the joystick to drift. Tap <b>Jump</b> twice for a sky hop, and <b>Dash</b> straight through danger.</p>
+      </div>
+      <div class="title-side-note" aria-hidden="true">
+        <span>SKYWELL SANCTUARY</span>
+        <span class="side-line"></span>
+        <span>ALT. 2,400 M · SECTOR 07</span>
+      </div>
+      <div class="title-cue" aria-hidden="true">
+        <span class="cue-line"></span>
+        <span>YOUR LITTLE LIGHT IS NEEDED</span>
+      </div>
+    </section>
+
+    <!-- ───────────── Pause modal ───────────── -->
+    <section id="pause-screen" class="overlay modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title" aria-hidden="true">
+      <div class="modal pause-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="modal-kicker">PAUSED · TAKE YOUR TIME</div>
+        <h2 class="modal-title" id="pause-title">Take a <em>breath.</em></h2>
+        <p class="modal-copy">The sanctuary will wait. Your run is safe right where you left it.</p>
+        <div class="pause-stats">
+          <div><span>PRISMS</span><strong id="pause-prisms">0 / 10</strong></div>
+          <div><span>TIME</span><strong id="pause-time">00:00.0</strong></div>
+          <div><span>SPARKS</span><strong id="pause-sparks">3 / 3</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="resume-btn" class="btn btn-primary btn-modal" type="button">
+            <span>Resume</span>
+            <span class="btn-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+            </span>
+          </button>
+          <button id="pause-restart-btn" class="btn-ghost" type="button">Restart run</button>
+          <button id="pause-sound-btn" class="btn-ghost" type="button">Sound: On</button>
+          <button id="pause-title-btn" class="btn-ghost" type="button">Title screen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── Win modal ───────────── -->
+    <section id="win-screen" class="overlay modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="win-title" aria-hidden="true">
+      <div class="modal result-modal win-modal">
+        <div class="modal-glow warm" aria-hidden="true"></div>
+        <div class="result-head">
+          <div class="result-emblem" aria-hidden="true">
+            <span class="emblem-orbit"></span>
+            <svg viewBox="0 0 36 36" fill="none">
+              <path d="M18 2.5 29 10l-3.8 17L18 33.5 10.8 27 7 10 18 2.5Z" fill="url(#prismGrad)"/>
+              <path d="M18 2.5v31M7 10l11 5 11-5M11 27l7-12 7 12" stroke="rgba(255,255,255,.78)" stroke-width="1.2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="rank-badge" id="rank-badge" aria-label="Rank S">
+            <span class="rank-letter" id="rank-letter">S</span>
+            <span class="rank-label">RANK</span>
+          </div>
+        </div>
+        <div class="modal-kicker">SANCTUARY RESTORED</div>
+        <h2 class="modal-title" id="win-title">You brought the <em>light</em> home.</h2>
+        <p class="modal-copy" id="win-copy">Every prism is singing again. Somewhere beyond the clouds, the sky feels a little lighter.</p>
+        <div class="result-stats">
+          <div><span>TIME</span><strong id="win-time">00:00.0</strong></div>
+          <div><span>BEST</span><strong id="win-best">00:00.0</strong><small id="new-best" class="new-best">NEW BEST</small></div>
+          <div><span>SPARKS</span><strong id="win-sparks">3 / 3</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="win-retry-btn" class="btn btn-primary btn-modal" type="button">
+            <span>Drift Again</span>
+            <span class="btn-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13M12.5 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+          <button id="win-title-btn" class="btn-ghost" type="button">Back to title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── Lose modal ───────────── -->
+    <section id="lose-screen" class="overlay modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="lose-title" aria-hidden="true">
+      <div class="modal result-modal lose-modal">
+        <div class="modal-glow cool" aria-hidden="true"></div>
+        <div class="result-emblem dim" aria-hidden="true">
+          <span class="emblem-orbit"></span>
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M18 2.5 29 10l-3.8 17L18 33.5 10.8 27 7 10 18 2.5Z" fill="url(#prismGradDim)"/>
+            <path d="M18 2.5v31M7 10l11 5 11-5M11 27l7-12 7 12" stroke="rgba(255,255,255,.3)" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="modal-kicker coral">SIGNAL LOST</div>
+        <h2 class="modal-title" id="lose-title">The wardens scattered your <em>spark.</em></h2>
+        <p class="modal-copy" id="lose-copy">You gathered 0 of 10 prisms. Shake it off and step back into the light — the sanctuary remembers you.</p>
+        <div class="modal-actions">
+          <button id="lose-retry-btn" class="btn btn-primary btn-modal" type="button">
+            <span>Try Again</span>
+            <span class="btn-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4.5v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+          <button id="lose-title-btn" class="btn-ghost" type="button">Back to title</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
